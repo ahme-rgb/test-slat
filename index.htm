@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0E1116">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Slate">
+  <meta name="description" content="An offline study and rest balance tracker.">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+  <title>Slate — Study and Rest</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to dashboard</a>
+
+  <header id="header" class="wrap" inert>
+    <div class="between">
+      <h1>Slate</h1>
+      <span id="offline" class="muted">Checking offline access</span>
+    </div>
+    <p id="day-label" class="muted"></p>
+    <div class="toolbar">
+      <button id="open-categories">Categories</button>
+      <button id="open-history">History</button>
+      <button id="open-settings">Ratio Settings</button>
+      <button id="open-reset">Start New Day</button>
+    </div>
+  </header>
+
+  <noscript><p class="wrap">Slate needs JavaScript to track and save your sessions.</p></noscript>
+  <p id="fatal" class="wrap error" role="alert" hidden></p>
+
+  <main id="main" class="wrap stack" inert>
+    <section id="hero" class="card hero" aria-labelledby="mode-label">
+      <h2 id="mode-label"></h2>
+      <p id="mode-time" class="clock"></p>
+      <p id="hero-task" class="task" hidden></p>
+      <span id="hero-category" class="badge" hidden></span>
+      <button id="open-round" class="primary round" hidden>New Study Round</button>
+    </section>
+
+    <section class="card stack" aria-labelledby="balance-label">
+      <div>
+        <h2 id="balance-label"></h2>
+        <p id="balance-time" class="balance-clock"></p>
+      </div>
+      <div class="equilibrium" aria-hidden="true">
+        <span id="balance-fill"></span>
+      </div>
+      <p id="balance-description" class="muted"></p>
+    </section>
+
+    <section class="card stack" aria-labelledby="task-heading">
+      <h2 id="task-heading">Study Details</h2>
+      <label>What I'm working on
+        <input id="task" type="text" maxlength="120" placeholder="Read chapter four">
+      </label>
+      <label>Category
+        <select id="category"></select>
+      </label>
+      <p id="task-hint" class="muted"></p>
+    </section>
+
+    <section aria-labelledby="summary-heading" class="stack">
+      <div class="between">
+        <h2 id="summary-heading">Today</h2>
+        <span id="active-total" class="muted"></span>
+      </div>
+      <dl class="metrics">
+        <div class="card metric"><dt>Total Study</dt><dd id="study-total"></dd></div>
+        <div class="card metric"><dt>Total Rest</dt><dd id="rest-total"></dd>
+          <dd id="rest-share" class="muted"></dd></div>
+        <div class="card metric"><dt>Total Sleep</dt><dd id="sleep-total"></dd>
+          <dd id="nap-count" class="muted"></dd></div>
+        <div class="card metric"><dt>Total Emergency</dt><dd id="emergency-total"></dd></div>
+      </dl>
+      <p class="muted">The longest sleep block is treated as main sleep; the others count as naps.</p>
+    </section>
+
+    <section class="card stack" aria-labelledby="breakdown-heading">
+      <h2 id="breakdown-heading">Study by Category</h2>
+      <p id="no-categories" class="muted">No study time yet.</p>
+      <ul id="breakdown" class="plain stack"></ul>
+    </section>
+
+    <section class="card stack" aria-labelledby="timeline-heading">
+      <div class="between">
+        <h2 id="timeline-heading">Session Log</h2>
+        <button id="open-adjust">Quick Adjust</button>
+      </div>
+      <p id="no-sessions" class="muted">Completed sessions appear here.</p>
+      <ol id="timeline" class="plain timeline" tabindex="0"
+          aria-label="Completed sessions, oldest first" hidden></ol>
+    </section>
+  </main>
+
+  <nav id="dock" aria-label="Set active mode" inert>
+    <div class="dock-inner">
+      <button data-state="STUDY" aria-pressed="false">Study</button>
+      <button data-state="REST" aria-pressed="false">Rest</button>
+      <button data-state="SLEEP" aria-pressed="false">Sleep</button>
+      <button data-state="EMERGENCY" aria-pressed="false">Emergency</button>
+    </div>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog id="categories-dialog" aria-labelledby="categories-title">
+    <div class="between"><h2 id="categories-title">Categories</h2><button data-close>Close</button></div>
+    <ul id="category-list" class="plain stack"></ul>
+    <form id="category-form" class="stack" novalidate>
+      <label>Category name
+        <input id="category-name" maxlength="40" placeholder="University">
+      </label>
+      <label>Tag color <input id="category-color" type="color" value="#3b82f6"></label>
+      <button class="primary">Add Category</button>
+    </form>
+    <p class="muted">Deleting a category does not change past sessions or the current round.</p>
+  </dialog>
+
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="between"><h2 id="history-title">History</h2><button data-close>Close</button></div>
+    <p id="no-history" class="muted">No archived days yet.</p>
+    <ul id="history-list" class="plain stack"></ul>
+    <button id="export">Export Data (JSON)</button>
+    <p class="muted">This file is a readable archive of your data. Slate does not import files.</p>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="between"><h2 id="settings-title">Ratio Settings</h2><button data-close>Cancel</button></div>
+    <form id="settings-form" class="stack" novalidate>
+      <div class="two">
+        <label>Study units <input id="study-ratio" inputmode="numeric" maxlength="5"></label>
+        <label>Rest units <input id="rest-ratio" inputmode="numeric" maxlength="5"></label>
+      </div>
+      <p class="muted">100 study units to 41 rest units earns 41 minutes of rest per 100 minutes of study.
+        A change recalculates the current day, not archived days.</p>
+      <label class="check"><input id="sound" type="checkbox"> Play a subtle balance chime</label>
+      <label class="check"><input id="notifications" type="checkbox"> Show balance notifications</label>
+      <button id="request-notifications" type="button">Allow Notifications</button>
+      <p class="muted">Alerts are checked when Slate is open or when you return to it.</p>
+      <button class="primary">Save Settings</button>
+    </form>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <div class="between"><h2 id="reset-title">Start a New Day?</h2><button data-close>Cancel</button></div>
+    <p>This ends the current session, archives today, and resets the balance and totals.
+      Your categories and settings stay.</p>
+    <form id="reset-form" class="stack" novalidate>
+      <label>Start in
+        <select id="reset-mode">
+          <option value="REST">Rest</option>
+          <option value="STUDY">Study</option>
+          <option value="SLEEP">Sleep</option>
+          <option value="EMERGENCY">Emergency</option>
+        </select>
+      </label>
+      <button class="primary">Archive and Start New Day</button>
+    </form>
+  </dialog>
+
+  <dialog id="round-dialog" aria-labelledby="round-title">
+    <div class="between"><h2 id="round-title">New Study Round</h2><button data-close>Cancel</button></div>
+    <p>The current round keeps running until you start the next one.</p>
+    <form id="round-form" class="stack" novalidate>
+      <label>What I'm working on
+        <input id="round-task" maxlength="120" placeholder="Work through practice problems">
+      </label>
+      <label>Category <select id="round-category"></select></label>
+      <button class="primary">Start Next Round</button>
+    </form>
+  </dialog>
+
+  <dialog id="adjust-dialog" aria-labelledby="adjust-title">
+    <div class="between"><h2 id="adjust-title">Quick Adjust</h2><button data-close>Close</button></div>
+    <button id="undo">Undo Last Switch or Round</button>
+    <p class="muted">Undo treats all time since the switch as part of the previous session.</p>
+    <form id="adjust-form" class="stack" novalidate>
+      <label>Study or rest session <select id="adjust-session"></select></label>
+      <div class="two">
+        <label>Minutes to move
+          <input id="adjust-minutes" inputmode="numeric" maxlength="7" placeholder="10">
+        </label>
+        <label>Move to
+          <select id="adjust-mode">
+            <option value="SLEEP">Sleep</option>
+            <option value="EMERGENCY">Emergency</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted">Moves time from the end of the selected session. If that session is
+        still running, its original mode resumes immediately.</p>
+      <button id="apply-adjust" class="primary">Apply Adjustment</button>
+    </form>
+  </dialog>
+</body>
+</html>

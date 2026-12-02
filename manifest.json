@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Slate — Study and Rest",
+  "short_name": "Slate",
+  "description": "A private, offline study and rest balance tracker.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E1116",
+  "theme_color": "#0E1116",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
